@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config';
 import { B, BLOCKS } from './blocks';
-import type { Atlas } from './atlas';
+import type { Atlas, TileName } from './atlas';
 
 const CS = CONFIG.chunkSize;
 const H = CONFIG.worldHeight;
@@ -57,6 +57,31 @@ const FACES = [
 
 const UV_CORNERS = [[0, 0], [1, 0], [1, 1], [0, 1]] as const;
 const AO_LEVELS = [0.5, 0.68, 0.84, 1.0];
+
+/** Tiles whose pixel content survives a quarter turn. Directional tiles keep
+ *  their orientation: the grass lip on `grass_side`, vertical bark on
+ *  `log_side`, cactus ridges, plank courses, sandstone strata and brick
+ *  courses all read wrong when rotated. */
+const ROTATABLE: ReadonlySet<TileName> = new Set([
+  'grass_top', 'dirt', 'stone', 'sand', 'snow', 'ice', 'log_top', 'leaves',
+  'cactus_top', 'netherrack', 'glowstone', 'lava', 'concrete_white',
+  'concrete_yellow', 'concrete_blue', 'concrete_red', 'concrete_lime',
+]);
+
+/** Deterministic 0..3 quarter-turn for one block face, from its world
+ *  position and face index. Shuffling identical neighbours is what stops
+ *  large flat surfaces from reading as a perfect grid of tiles. */
+function faceRotation(x: number, y: number, z: number, f: number): number {
+  let h =
+    (Math.imul(x, 374761393) +
+      Math.imul(y, 668265263) +
+      Math.imul(z, 144665) +
+      Math.imul(f + 1, 104729)) |
+    0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return h & 3;
+}
 
 export interface ChunkGeometries {
   opaque: THREE.BufferGeometry | null;
@@ -105,6 +130,8 @@ export function buildChunkGeometries(
           const [u0, v0, u1, v1] = atlas.uvTable[tileName];
           const du = u1 - u0;
           const dv = v1 - v0;
+          // random quarter-turn so repeated tiles never align into a grid
+          const rot = ROTATABLE.has(tileName) ? faceRotation(wx, ly, wz, f) : 0;
 
           if (def.glow > 0) {
             // ---- emissive geometry (no AO, no normals) ----
@@ -112,7 +139,7 @@ export function buildChunkGeometries(
             for (let k = 0; k < 4; k++) {
               const c = face.c[k];
               gPos.push(wx + c[0], ly + c[1], wz + c[2]);
-              const uc = UV_CORNERS[k];
+              const uc = UV_CORNERS[(k + rot) & 3];
               gUv.push(u0 + du * uc[0], v0 + dv * uc[1]);
               gKind.push(def.glow);
             }
@@ -131,7 +158,7 @@ export function buildChunkGeometries(
             const c = face.c[k];
             pos.push(wx + c[0], ly + c[1], wz + c[2]);
             nor.push(face.n[0], face.n[1], face.n[2]);
-            const uc = UV_CORNERS[k];
+            const uc = UV_CORNERS[(k + rot) & 3];
             uv.push(u0 + du * uc[0], v0 + dv * uc[1]);
 
             // ambient occlusion from the three blocks touching this corner
