@@ -26,8 +26,8 @@ export const CONFIG = {
   fovJumpBoost: 9,
 
   /** First-person camera motion amounts (keep small — motion sickness). */
-  headBob: 0.005,
-  landDip: 0.02,
+  headBob: 0.002,
+  landDip: 0.01,
   /** Camera rotation speed limits (rad/s) — pans stay smooth, never snappy. */
   maxYawRate: 1.4,
   maxPitchRate: 1.2,
