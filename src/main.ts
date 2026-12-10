@@ -63,7 +63,14 @@ function main() {
     return ok;
   };
   player.onRespawn = () => hud.fadeFlash();
-  world.onBiomeChange = (biome) => hud.setBiome(biome);
+  // Biome changes drive both the HUD caption and the atmosphere blend (sky,
+  // fog, light morph over ~5s). Both fire when the runner lands on the first
+  // node of the new biome — the terrain there is already baked in the new
+  // palette, so caption and landscape agree.
+  world.onBiomeChange = (biome) => {
+    hud.setBiome(biome);
+    atmosphere.setBiome(biome);
+  };
 
   // initial biome label
   const startNode = world.route.nodeAt(0)!;

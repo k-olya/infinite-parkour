@@ -44,6 +44,10 @@ const DIRS8: ReadonlyArray<readonly [number, number]> = [
 const DY_TABLE = [-3, -2, -2, -1, -1, 0, 0, 0, 0, 0, 1, 1, 2];
 const PAD_SIZES = [2, 2, 3, 4];
 
+/** Route-index penalty (score units per node) in `biomeAt` — see the note
+ *  there for why this must stay small. */
+const ROUTE_PENALTY = 2;
+
 export class Route {
   nodes: RouteNode[] = [];
   /** Sparse 2D samples for biome lookup — kept forever, never culled. */
@@ -55,6 +59,11 @@ export class Route {
   private biome: Biome = BIOMES[0];
   private biomeIdx = 0;
   private biomeLeft = 20;
+  /** Set when a new biome starts: push a sample exactly at the border node
+   *  so the new biome wins from the border onward (otherwise the first
+   *  sample of a biome can sit up to 3 nodes past its border and the
+   *  landscape would lag the caption through the blend). */
+  private forceSample = false;
   private nodesSinceTurn = 0;
   private turnEvery = 5;
   private nodesSinceRest = 0;
@@ -80,6 +89,15 @@ export class Route {
    * samples that are far away *along the route*, so geographically-close but
    * route-distant segments (e.g. an old loop passing overhead) cannot spawn
    * stray biome pockets; only neighbouring route segments blend.
+   *
+   * The penalty per route index must stay small (≈ half the blocks-per-node
+   * spacing): chunks are baked up to ~20 nodes *ahead* of the runner, and a
+   * stiff penalty makes every column near a biome border resolve to the old
+   * biome (samples ahead are penalised, samples at the runner's old position
+   * are not) — the landscape would then lag the route by the bake distance.
+   * With this value the border resolves correctly at any bake distance, while
+   * pockets still need two route segments within ~5 nodes of each other,
+   * which the turning cadence never produces.
    */
   biomeAt(x: number, z: number, refIndex?: number): Biome {
     let best: { x: number; z: number; biome: Biome; i: number } | undefined;
@@ -89,7 +107,7 @@ export class Route {
       const dz = s.z - z;
       const score =
         Math.sqrt(dx * dx + dz * dz) +
-        (refIndex === undefined ? 0 : Math.abs(s.i - refIndex) * 10);
+        (refIndex === undefined ? 0 : Math.abs(s.i - refIndex) * ROUTE_PENALTY);
       if (score < bs) {
         bs = score;
         best = s;
@@ -112,6 +130,7 @@ export class Route {
       this.biomeIdx = (this.biomeIdx + 1) % BIOMES.length;
       this.biome = BIOMES[this.biomeIdx];
       this.biomeLeft = 16 + Math.floor(r() * 14);
+      this.forceSample = true;
     }
     this.biomeLeft--;
 
@@ -214,6 +233,9 @@ export class Route {
       rest,
     });
 
-    if (i % 4 === 0) this.samples.push({ x: px, z: pz, biome: this.biome, i });
+    if (i % 4 === 0 || this.forceSample) {
+      this.samples.push({ x: px, z: pz, biome: this.biome, i });
+    }
+    this.forceSample = false;
   }
 }

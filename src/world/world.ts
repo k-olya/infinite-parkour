@@ -201,6 +201,14 @@ export class World {
     const baseX = cx * CS;
     const baseZ = cz * CS;
 
+    // Biome reference for this chunk: the route node nearest to the chunk's
+    // centre. Chunks are baked from wherever the runner happens to be (which
+    // can be far behind in route index — the route may approach a region
+    // geometrically long before the runner gets there), so anchoring the
+    // biome lookup to the chunk's own route position is what keeps the
+    // landscape in the right palette regardless of bake timing.
+    const refIndex = this.nearestNodeIndex(baseX + CS / 2, baseZ + CS / 2);
+
     const heights = new Uint8Array(CS * CS);
 
     // 1) terrain shell
@@ -208,7 +216,7 @@ export class World {
       for (let lz = 0; lz < CS; lz++) {
         const wx = baseX + lx;
         const wz = baseZ + lz;
-        const biome = this.route.biomeAt(wx + 0.5, wz + 0.5, this.playerNodeIndex);
+        const biome = this.route.biomeAt(wx + 0.5, wz + 0.5, refIndex);
         const t = biome.terrain;
         const n =
           this.noise.fbm2(wx * 0.022, wz * 0.022, 4) * t.amp +
@@ -250,7 +258,7 @@ export class World {
       for (let lz = 0; lz < CS; lz++) {
         const wx = baseX + lx;
         const wz = baseZ + lz;
-        this.decorateColumn(chunk, wx, wz, heights[lx * CS + lz]);
+        this.decorateColumn(chunk, wx, wz, heights[lx * CS + lz], refIndex);
       }
     }
 
@@ -267,6 +275,24 @@ export class World {
   private markNeighborDirty(cx: number, cz: number) {
     const n = this.chunks.get(cx + ',' + cz);
     if (n && n.mesh) n.dirty = true;
+  }
+
+  /** Route index of the node nearest to (x, z) — the biome reference for
+   *  baking the chunk that contains it. Falls back to the runner's index if
+   *  the node stream is empty. */
+  private nearestNodeIndex(x: number, z: number): number {
+    let best = this.playerNodeIndex;
+    let bd = Infinity;
+    for (const n of this.route.nodes) {
+      const dx = n.px - x;
+      const dz = n.pz - z;
+      const d = dx * dx + dz * dz;
+      if (d < bd) {
+        bd = d;
+        best = n.i;
+      }
+    }
+    return best;
   }
 
   private rebuildChunk(chunk: Chunk) {
@@ -338,11 +364,11 @@ export class World {
     return false;
   }
 
-  private decorateColumn(chunk: Chunk, wx: number, wz: number, h: number) {
+  private decorateColumn(chunk: Chunk, wx: number, wz: number, h: number, refIndex: number) {
     if (h < 2) return;
     if (this.platformAt(wx, wz)) return;
 
-    const biome = this.route.biomeAt(wx + 0.5, wz + 0.5, this.playerNodeIndex);
+    const biome = this.route.biomeAt(wx + 0.5, wz + 0.5, refIndex);
     const r1 = hash2i(wx, wz, this.seed);
     const r2 = hash2i(wx, wz, this.seed + 777);
 
