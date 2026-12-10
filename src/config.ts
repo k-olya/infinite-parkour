@@ -3,9 +3,6 @@
  * without touching system code.
  */
 export const CONFIG = {
-  /** World seed — change for a different infinite world. */
-  seed: 1337,
-
   /** Chunk footprint (blocks) and world height. */
   chunkSize: 16,
   worldHeight: 64,

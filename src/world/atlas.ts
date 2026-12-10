@@ -249,7 +249,7 @@ function paintConcrete(t: TileCtx, base: RGB) {
     }
 }
 
-export function buildAtlasTexture(seed: number = CONFIG.seed): Atlas {
+export function buildAtlasTexture(seed: number): Atlas {
   const canvas = document.createElement('canvas');
   canvas.width = T * G;
   canvas.height = T * G;

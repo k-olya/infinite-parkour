@@ -22,7 +22,12 @@ function main() {
   // Dev query params: ?seed=123&t=0.85 (time of day 0..1) — handy for iteration.
   const params = new URLSearchParams(window.location.search);
   const seedParam = params.get('seed');
-  const seed = seedParam !== null ? (parseInt(seedParam, 10) || CONFIG.seed) : CONFIG.seed;
+  const parsedSeed = seedParam !== null ? parseInt(seedParam, 10) : NaN;
+  // ?seed= forces a reproducible world (for testing); every other load gets a
+  // fresh random one. The HUD shows the active seed so a world can be re-entered.
+  const seed = Number.isFinite(parsedSeed)
+    ? parsedSeed >>> 0
+    : (Math.random() * 0x100000000) >>> 0;
   const timeParam = params.get('t');
 
   const engine = new Engine(canvas);
