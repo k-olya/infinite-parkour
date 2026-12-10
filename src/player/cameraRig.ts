@@ -1,18 +1,22 @@
 /**
- * First-person camera rig: follows the auto-runner's feet position and adds
- * the things that make it feel like a person — a very subtle head bob while
- * running, a landing dip, FOV kick while airborne, and smooth look-at
- * steering toward the landing platform mid-jump. Also exposes `yawSettled`
- * so the runner can wait for the view to finish turning before jumping.
+ * First-person camera rig: follows the auto-runner's feet position. The
+ * desired aim may jump instantly (takeoff, landing), but the camera follows
+ * it with a critically-damped spring — acceleration + inertia — so jarring
+ * snaps are impossible by construction. Also adds a very subtle head bob, a
+ * landing dip, an FOV kick while airborne, and exposes `yawSettled` so the
+ * runner waits for the view to finish turning before jumping.
  */
 import * as THREE from 'three';
 import { CONFIG } from '../config';
-import { clamp } from '../core/math';
+import { clamp, smoothDamp } from '../core/math';
 import type { AutoPlayer } from './autoPlayer';
 
 export class CameraRig {
   private yaw = 0;
   private pitch = -0.06;
+  /** Spring velocities (rad/s) — the camera's inertia. */
+  private readonly yawVel = { value: 0 };
+  private readonly pitchVel = { value: 0 };
   private bobPhase = 0;
   /** Last wrapped yaw error (rad) — what `yawSettled` reports on. */
   private yawErr = 0;
@@ -29,10 +33,11 @@ export class CameraRig {
     this.dip = 1;
   }
 
-  /** True when the yaw has caught up with the desired aim — jumps wait for
-   *  this so the runner never launches while the view is still turning. */
+  /** True when the yaw has caught up with the desired aim *and* the inertia
+   *  has decayed — jumps wait for this so the runner never launches while
+   *  the view is still turning. */
   get yawSettled(): boolean {
-    return Math.abs(this.yawErr) < 0.03;
+    return Math.abs(this.yawErr) < 0.03 && Math.abs(this.yawVel.value) < 0.2;
   }
 
   update(dt: number, player: AutoPlayer) {
@@ -57,28 +62,35 @@ export class CameraRig {
     // platform stays a subtle glance instead of a head-dip
     tPitch = clamp(tPitch, -CONFIG.pitchDown, CONFIG.pitchUp);
 
-    // --- smooth aim with rate limits: turns become smooth arcs, never snaps ---
+    // --- smooth aim: the target may jump, but the camera follows it with a
+    // critically-damped spring (velocity ramps in/out — no snaps, no overshoot) ---
     const wrap = (a: number) => {
       let r = a % (Math.PI * 2);
       if (r > Math.PI) r -= Math.PI * 2;
       if (r < -Math.PI) r += Math.PI * 2;
       return r;
     };
+    // express the target in the yaw's own (unwrapped) frame so the spring
+    // always takes the short way around
     const dyaw = wrap(tYaw - this.yaw);
-    const yawStep = clamp(
-      dyaw * (1 - Math.exp(-(player.phase === 'jump' ? 5 : 6) * dt)),
-      -CONFIG.maxYawRate * dt,
-      CONFIG.maxYawRate * dt,
+    this.yaw = smoothDamp(
+      this.yaw,
+      this.yaw + dyaw,
+      this.yawVel,
+      CONFIG.yawSmoothTime,
+      dt,
+      CONFIG.maxYawRate,
     );
-    this.yaw += yawStep;
     this.yawErr = wrap(tYaw - this.yaw);
 
-    const pitchStep = clamp(
-      (tPitch - this.pitch) * (1 - Math.exp(-5 * dt)),
-      -CONFIG.maxPitchRate * dt,
-      CONFIG.maxPitchRate * dt,
+    this.pitch = smoothDamp(
+      this.pitch,
+      tPitch,
+      this.pitchVel,
+      CONFIG.pitchSmoothTime,
+      dt,
+      CONFIG.maxPitchRate,
     );
-    this.pitch += pitchStep;
 
     // --- head bob + landing dip (deliberately subtle) ---
     let bobY = 0;

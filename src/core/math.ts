@@ -44,6 +44,46 @@ export function lerpAngle(a: number, b: number, t: number): number {
   return a + d * t;
 }
 
+/**
+ * Critically-damped follower (SmoothDamp, Game Programming Gems 4).
+ *
+ * Moves `current` toward `target` with acceleration + inertia: velocity is
+ * carried in `vel` and ramps in/out smoothly, so even an instant jump of the
+ * target can never produce a jarring camera move. Never overshoots; optional
+ * speed cap (`maxSpeed`, units per second).
+ */
+export function smoothDamp(
+  current: number,
+  target: number,
+  vel: { value: number },
+  smoothTime: number,
+  dt: number,
+  maxSpeed = Infinity,
+): number {
+  smoothTime = Math.max(1e-4, smoothTime);
+  const omega = 2 / smoothTime;
+  const x = omega * dt;
+  const exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+
+  let change = current - target;
+  const originalTo = target;
+  // cap how far ahead of the current value the follower may aim
+  const maxChange = maxSpeed * smoothTime;
+  change = clamp(change, -maxChange, maxChange);
+  target = current - change;
+
+  const temp = (vel.value + omega * change) * dt;
+  vel.value = (vel.value - omega * temp) * exp;
+  let out = target + (change + temp) * exp;
+
+  // never cross the target
+  if (originalTo - current > 0 === out > originalTo) {
+    out = originalTo;
+    vel.value = (out - originalTo) / dt;
+  }
+  return out;
+}
+
 const GRAD2: ReadonlyArray<readonly [number, number]> = [
   [1, 1], [-1, 1], [1, -1], [-1, -1],
   [1, 0], [-1, 0], [0, 1], [0, -1],

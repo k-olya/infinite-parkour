@@ -28,9 +28,14 @@ export const CONFIG = {
   /** First-person camera motion amounts (keep small — motion sickness). */
   headBob: 0.002,
   landDip: 0.01,
-  /** Camera rotation speed limits (rad/s) — pans stay smooth, never snappy. */
+  /** Max camera follow speed (rad/s) — hard cap on how fast the view pans. */
   maxYawRate: 1.4,
   maxPitchRate: 1.2,
+  /** Camera follow inertia (seconds) — the view accelerates gradually toward
+   *  its target, so even instant target jumps can't jerk the camera.
+   *  Larger = more inertia. */
+  yawSmoothTime: 0.25,
+  pitchSmoothTime: 0.2,
   /** Camera pitch window (rad below/above horizontal) — restricts how far
    *  the view dips to look at the landing platform mid-jump. */
   pitchDown: 0.2,
