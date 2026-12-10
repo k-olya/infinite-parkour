@@ -46,6 +46,7 @@ function main() {
   const rig = new CameraRig(engine.camera);
 
   player.onLand = () => rig.onLand();
+  player.jumpGate = () => rig.yawSettled;
   player.onRespawn = () => hud.fadeFlash();
   world.onBiomeChange = (biome) => hud.setBiome(biome);
 

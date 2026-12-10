@@ -1,8 +1,9 @@
 /**
  * First-person camera rig: follows the auto-runner's feet position and adds
- * the things that make it feel like a person — head bob while running, a
- * landing dip, banking into turns, FOV kick while airborne, and smooth
- * look-at steering toward the landing platform mid-jump.
+ * the things that make it feel like a person — a very subtle head bob while
+ * running, a landing dip, FOV kick while airborne, and smooth look-at
+ * steering toward the landing platform mid-jump. Also exposes `yawSettled`
+ * so the runner can wait for the view to finish turning before jumping.
  */
 import * as THREE from 'three';
 import { CONFIG } from '../config';
@@ -12,8 +13,9 @@ import type { AutoPlayer } from './autoPlayer';
 export class CameraRig {
   private yaw = 0;
   private pitch = -0.06;
-  private roll = 0;
   private bobPhase = 0;
+  /** Last wrapped yaw error (rad) — what `yawSettled` reports on. */
+  private yawErr = 0;
   private dip = 0;
   private fov = CONFIG.fovBase;
   private readonly lookPoint = new THREE.Vector3();
@@ -25,6 +27,12 @@ export class CameraRig {
 
   onLand() {
     this.dip = 1;
+  }
+
+  /** True when the yaw has caught up with the desired aim — jumps wait for
+   *  this so the runner never launches while the view is still turning. */
+  get yawSettled(): boolean {
+    return Math.abs(this.yawErr) < 0.03;
   }
 
   update(dt: number, player: AutoPlayer) {
@@ -60,6 +68,7 @@ export class CameraRig {
       CONFIG.maxYawRate * dt,
     );
     this.yaw += yawStep;
+    this.yawErr = wrap(tYaw - this.yaw);
 
     const pitchStep = clamp(
       (tPitch - this.pitch) * (1 - Math.exp(-5 * dt)),
@@ -67,14 +76,6 @@ export class CameraRig {
       CONFIG.maxPitchRate * dt,
     );
     this.pitch += pitchStep;
-
-    // very subtle bank, derived from the (already limited) turn speed
-    const rollTarget = clamp(
-      (yawStep / Math.max(dt, 1e-4)) * CONFIG.bankAmount,
-      -CONFIG.bankMax,
-      CONFIG.bankMax,
-    );
-    this.roll += (rollTarget - this.roll) * (1 - Math.exp(-3 * dt));
 
     // --- head bob + landing dip (deliberately subtle) ---
     let bobY = 0;
@@ -87,7 +88,7 @@ export class CameraRig {
 
     // --- apply ---
     this.camera.position.set(player.pos.x, eyeY + bobY + dipY, player.pos.z);
-    this.camera.rotation.set(this.pitch, this.yaw, this.roll);
+    this.camera.rotation.set(this.pitch, this.yaw, 0);
 
     // --- FOV kick while airborne ---
     const speed = player.vel.length();

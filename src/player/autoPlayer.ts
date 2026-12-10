@@ -22,6 +22,8 @@ export class AutoPlayer {
   jumps = 0;
   /** Yaw offset applied by the camera rig while idling on rest pads. */
   lookOffset = 0;
+  /** Optional gate consulted before launching a jump (e.g. camera settled). */
+  jumpGate: (() => boolean) | null = null;
   /** Normalised horizontal facing direction (for the camera). */
   readonly facing = new THREE.Vector2(0, 1);
 
@@ -106,7 +108,9 @@ export class AutoPlayer {
         const dist = Math.hypot(dx, dz);
 
         if (dist < 0.12) {
-          this.startJump();
+          // wait at the edge until the camera has finished turning, so the
+          // launch is never sideways
+          if (!this.jumpGate || this.jumpGate()) this.startJump();
           break;
         }
 

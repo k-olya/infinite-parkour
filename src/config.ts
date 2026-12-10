@@ -26,13 +26,11 @@ export const CONFIG = {
   fovJumpBoost: 9,
 
   /** First-person camera motion amounts (keep small — motion sickness). */
-  headBob: 0.012,
-  landDip: 0.03,
+  headBob: 0.005,
+  landDip: 0.02,
   /** Camera rotation speed limits (rad/s) — pans stay smooth, never snappy. */
   maxYawRate: 1.4,
   maxPitchRate: 1.2,
-  bankAmount: 0.008,
-  bankMax: 0.04,
 
   /** Platform vertical range the route may use. */
   routeMinY: 13,
