@@ -46,7 +46,22 @@ function main() {
   const rig = new CameraRig(engine.camera);
 
   player.onLand = () => rig.onLand();
-  player.jumpGate = () => rig.yawSettled;
+  // Jump-launch policy: most jumps fire within a small tolerance of the aim
+  // (no perceptible pause at the edge — the spring finishes the turn in the
+  // air); occasionally (~10%) the runner waits for the view to fully settle,
+  // which reads as a natural composed beat. Walking is never gated — only
+  // jumps consult this, and lateral camera offset while running is fine.
+  let patientJump = false;
+  let policyRolled = false;
+  player.jumpGate = () => {
+    if (!policyRolled) {
+      patientJump = Math.random() < 0.1;
+      policyRolled = true;
+    }
+    const ok = patientJump ? rig.yawSettled : rig.yawClose;
+    if (ok) policyRolled = false; // launching — roll fresh for the next jump
+    return ok;
+  };
   player.onRespawn = () => hud.fadeFlash();
   world.onBiomeChange = (biome) => hud.setBiome(biome);
 

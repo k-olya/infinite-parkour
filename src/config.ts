@@ -40,6 +40,10 @@ export const CONFIG = {
    *  the view dips to look at the landing platform mid-jump. */
   pitchDown: 0.2,
   pitchUp: 0.1,
+  /** Jump launch tolerance (rad) — the runner may jump while the view is
+   *  still within this much of its aim, so there's no pause at the edge;
+   *  the spring finishes the turn in the air. */
+  jumpYawTolerance: 0.12,
 
   /** Platform vertical range the route may use. */
   routeMinY: 13,

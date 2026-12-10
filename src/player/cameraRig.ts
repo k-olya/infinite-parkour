@@ -34,10 +34,19 @@ export class CameraRig {
   }
 
   /** True when the yaw has caught up with the desired aim *and* the inertia
-   *  has decayed — jumps wait for this so the runner never launches while
-   *  the view is still turning. */
+   *  has decayed — the strict "fully settled" state. */
   get yawSettled(): boolean {
     return Math.abs(this.yawErr) < 0.03 && Math.abs(this.yawVel.value) < 0.2;
+  }
+
+  /** True when the view is close enough to the aim to launch a jump without
+   *  a perceptible pause — slightly ahead of a full settle (the spring
+   *  completes the remaining turn in the air). */
+  get yawClose(): boolean {
+    return (
+      Math.abs(this.yawErr) < CONFIG.jumpYawTolerance &&
+      Math.abs(this.yawVel.value) < CONFIG.maxYawRate * 0.5
+    );
   }
 
   update(dt: number, player: AutoPlayer) {
