@@ -53,6 +53,9 @@ export class CameraRig {
       tYaw = Math.atan2(-player.facing.x, -player.facing.y) + player.lookOffset;
       tPitch = -0.05;
     }
+    // restrict the angle itself, so the mid-jump look-down at the landing
+    // platform stays a subtle glance instead of a head-dip
+    tPitch = clamp(tPitch, -CONFIG.pitchDown, CONFIG.pitchUp);
 
     // --- smooth aim with rate limits: turns become smooth arcs, never snaps ---
     const wrap = (a: number) => {

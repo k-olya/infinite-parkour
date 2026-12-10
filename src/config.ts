@@ -31,6 +31,10 @@ export const CONFIG = {
   /** Camera rotation speed limits (rad/s) — pans stay smooth, never snappy. */
   maxYawRate: 1.4,
   maxPitchRate: 1.2,
+  /** Camera pitch window (rad below/above horizontal) — restricts how far
+   *  the view dips to look at the landing platform mid-jump. */
+  pitchDown: 0.2,
+  pitchUp: 0.1,
 
   /** Platform vertical range the route may use. */
   routeMinY: 13,
