@@ -7,18 +7,14 @@ generated at runtime from a seed.
 
 ![stack](https://img.shields.io/badge/three.js-0.182-blue) ![vite](https://img.shields.io/badge/vite-7-purple) ![ts](https://img.shields.io/badge/typescript-5.9-blue)
 
-![Infinite Parkour — running through the Pale Frostreach tundra](docs/screenshot.png)
+![demo: the auto-runner crossing the desert → tundra biome border, seed 1337](docs/demo.gif)
+
+*Crossing the desert → tundra border (seed `1337`) — the caption flips on
+landing while terrain, fog and sky cross-fade over ~5 s.*
 
 **▶ [Play in your browser](https://k-olya.github.io/infinite-parkour/)** — served
 from the [`gh-pages`](https://github.com/k-olya/infinite-parkour/tree/gh-pages)
 branch, nothing to install.
-
-## Demo
-
-Crossing the desert → tundra biome border (seed `1337`): the caption flips on
-landing while terrain, fog and sky cross-fade over ~5 s.
-
-![demo: desert to tundra border crossing](docs/demo.gif)
 
 ## Run it
 
