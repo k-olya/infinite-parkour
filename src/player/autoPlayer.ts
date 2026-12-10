@@ -59,19 +59,12 @@ export class AutoPlayer {
     return clamp(this.flightT / this.flightDuration, 0, 1);
   }
 
-  /** Point the camera should look at while airborne. */
+  /** Point the camera should look at while airborne — steadily at the
+   *  landing target. The x/z flight path is a straight line to it, so the
+   *  aim direction never changes mid-jump and the yaw cannot reverse when
+   *  the jump ends (no left-right wobble on landing). */
   getLookPoint(out: THREE.Vector3): THREE.Vector3 {
-    const next = this.nextNode;
     out.copy(this.target);
-    if (this.flightProgress > 0.72) {
-      // near the end, glance toward the platform after the landing one
-      const after = this.route.nodeAt(this.nodeIndex + 2);
-      if (after) {
-        out.x = lerp(out.x, after.px, 0.5);
-        out.z = lerp(out.z, after.pz, 0.5);
-        out.y = after.py + 0.5;
-      }
-    }
     return out;
   }
 
@@ -212,8 +205,4 @@ export class AutoPlayer {
     this.phase = 'run';
     this.onRespawn?.();
   }
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
 }
