@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Infinite Parkour — auto-runner</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <!-- HUD -->
+    <div id="hud">
+      <div id="hud-top-left">
+        <div id="biome-name">—</div>
+        <div id="biome-sub">auto-runner</div>
+      </div>
+      <div id="hud-top-right">
+        <div id="clock-icon">☀</div>
+        <div id="clock-text">06:00</div>
+      </div>
+      <div id="hud-bottom-left">
+        <span id="stat-fps">-- fps</span>
+        <span id="stat-jumps">0 jumps</span>
+        <span id="stat-speed">0.0 m/s</span>
+      </div>
+      <div id="hud-hint">sit back — the runner plays itself</div>
+    </div>
+
+    <!-- respawn / transition fade -->
+    <div id="fade"></div>
+
+    <!-- loading overlay -->
+    <div id="loading">
+      <div id="loading-title">INFINITE PARKOUR</div>
+      <div id="loading-bar"><div id="loading-fill"></div></div>
+      <div id="loading-text">generating world…</div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
