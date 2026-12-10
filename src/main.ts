@@ -152,6 +152,8 @@ function main() {
   });
 
   // Debug / iteration handle — usable from devtools or automated tests.
+  // postfx/hud included so headless capture scripts can drive the sim with a
+  // fixed timestep and still render + refresh the HUD themselves.
   (window as unknown as { __game?: unknown }).__game = {
     engine,
     world,
@@ -159,6 +161,8 @@ function main() {
     rig,
     atmosphere,
     clouds,
+    postfx,
+    hud,
   };
 
   engine.start();
